@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "kairos-collusion-elevation v1.0.0",
+  "license": "MIT",
+  "canonical_json_sha256": "9c2608924c2788cade094db2badcda495902ecacc39fe6932c417a01531ae84b",
+  "canonical_json_bytes": 1250,
+  "constants": {
+    "BPS_DENOMINATOR": 10000,
+    "DEFAULT_MAX_FLAG_DEPTH": 3,
+    "DEFAULT_INITIAL_BOOST_BPS": 2500,
+    "DEFAULT_CLEAN_DECAY_BPS": 250,
+    "DEFAULT_BASE_AUDIT_RATE_BPS": 800,
+    "MAX_PEER_ID_LEN": 128
+  },
+  "scenarios": [
+    {
+      "id": "eight_node_bidirectional_chain",
+      "description": "8-node invitation chain n0..n7; slash n3 with initialBoostBps=2500 -> 6 elevated peers (n2/n4=+1250, n1/n5=+625, n0/n6=+312), strict hop-4 containment n7=0."
+    },
+    {
+      "id": "cartel_subtree_ancestors_siblings_descendants",
+      "description": "Multi-branch cartel subtree proving bidirectional reach across parent (hop 1), children (hop 1), grandparent & sibling & grandchild (hop 2), uncle (hop 3), and strict hop-4 containment on cousin."
+    },
+    {
+      "id": "shift_wrap_immunity_deep_chain",
+      "description": "37-node chain d0..d36 with maxFlagDepth=40 and initialBoostBps=0x40000000 terminates cleanly at depth 30 (boost=1) with zero wraparound at depth 31..40."
+    },
+    {
+      "id": "cycle_safe_undirected_graph",
+      "description": "General undirected graph with triangle, diamond, chord shortcut (c4 at shortest distance 2), duplicate edge idempotence, and hop-4 containment (c6=0)."
+    },
+    {
+      "id": "saturation_10000_bps_and_clean_decay",
+      "description": "5x repeated slashes saturate origin boost and effective audit rate at 10,000 bps; -250 bps clean decay steps down monotonically and clamps cleanly at 0."
+    },
+    {
+      "id": "guard_checks_and_identifier_hygiene",
+      "description": "Validates depth/boost boundary conditions, sub-threshold halving termination, self-loop/duplicate-parent rejection, pipe/NUL/blank rejection, and 128-byte UTF-8 enforcement."
+    }
+  ],
+  "expected_canonical_conformance_output": {
+    "chain_propagated": 6,
+    "chain_order": "n2:1:1250,n4:1:1250,n1:2:625,n5:2:625,n0:3:312,n6:3:312",
+    "chain_origin_boost": 2500,
+    "chain_origin_rate": 3300,
+    "chain_hop1_anc_boost": 1250,
+    "chain_hop1_desc_boost": 1250,
+    "chain_hop2_anc_boost": 625,
+    "chain_hop2_desc_boost": 625,
+    "chain_hop3_anc_boost": 312,
+    "chain_hop3_desc_boost": 312,
+    "chain_hop4_boost": 0,
+    "chain_hop4_rate": 800,
+    "cartel_propagated": 6,
+    "cartel_order": "lt-a:1:1250,sub-a1:1:1250,root:2:625,leaf-a2:2:625,deep-a1:2:625,lt-b:3:312",
+    "cartel_sibling_boost": 625,
+    "cartel_uncle_boost": 312,
+    "cartel_cousin_hop4_boost": 0,
+    "deep_targets_count": 30,
+    "deep_first_boost": 536870912,
+    "deep_last_depth": 30,
+    "deep_last_boost": 1,
+    "deep_hop31_direct": 0,
+    "deep_hop32_direct": 0,
+    "deep_hop33_direct": 0,
+    "deep_hop40_direct": 0,
+    "cycle_propagated": 5,
+    "cycle_order": "c1:1:1250,c2:1:1250,c3:2:625,c4:2:625,c5:3:312",
+    "cycle_c4_boost": 625,
+    "cycle_c6_hop4_boost": 0,
+    "sat_origin_boost_after_5": 10000,
+    "sat_origin_rate_after_5": 10000,
+    "sat_hop1_boost_after_5": 6250,
+    "sat_hop1_rate_after_5": 7050,
+    "sat_hop2_boost_after_5": 3125,
+    "sat_origin_boost_decay1": 9750,
+    "sat_origin_rate_decay1": 10000,
+    "sat_origin_boost_decay4": 9000,
+    "sat_origin_rate_decay4": 9800,
+    "sat_hop2_boost_after_12": 125,
+    "sat_hop2_boost_after_13": 0,
+    "sat_hop2_rate_after_13": 800,
+    "guard_checks_ok": true
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+out/
+target/
+*.class
+*.o
+*.out
+*.tgz
+__pycache__/
+*.py[cod]
+.DS_Store

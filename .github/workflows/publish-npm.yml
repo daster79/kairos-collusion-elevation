@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Kairos Collusion Elevation Contributors
+
+name: Publish npm Package (kairos-collusion-elevation)
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish-npm:
+    name: Typecheck, Test & Publish kairos-collusion-elevation to npm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Run unit & conformance tests
+        run: |
+          npm test
+          node test/emit_conformance.mjs >/dev/null
+
+      - name: Verify packed npm tarball + strict TypeScript declarations
+        run: |
+          set -euo pipefail
+          STAGE="$(mktemp -d)"
+          trap 'rm -rf "$STAGE"' EXIT
+          npm pack --pack-destination "$STAGE"
+          cd "$STAGE"
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install --no-audit --no-fund ./kairos-collusion-elevation-*.tgz typescript @types/node
+          cat <<'EOF' > check.ts
+          import {
+            BPS_DENOMINATOR,
+            DEFAULT_MAX_FLAG_DEPTH,
+            DEFAULT_INITIAL_BOOST_BPS,
+            DEFAULT_CLEAN_DECAY_BPS,
+            computeHopBoostBps,
+            CollusionAuditGraph,
+            type ElevationApplication,
+            type CleanDecayResult,
+          } from "kairos-collusion-elevation";
+
+          const g = new CollusionAuditGraph({ maxFlagDepth: DEFAULT_MAX_FLAG_DEPTH });
+          for (let i = 0; i < 7; i += 1) {
+            g.addInvite(`n${i}`, `n${i + 1}`);
+          }
+          const res: ElevationApplication = g.applyElevation("n3", DEFAULT_INITIAL_BOOST_BPS);
+          const decay: CleanDecayResult = g.recordCleanAudit("n2", DEFAULT_CLEAN_DECAY_BPS);
+          if (
+            res.propagatedPeers !== 6 ||
+            g.getBoostBps("n7") !== 0 ||
+            decay.auditBoostBpsAfter !== 1000 ||
+            computeHopBoostBps(0x40000000, 32, 40) !== 0 ||
+            BPS_DENOMINATOR !== 10_000
+          ) {
+            throw new Error("packed tarball verification mismatch");
+          }
+          EOF
+          npx tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --types node check.ts
+          node check.ts
+
+      - name: Publish to npmjs.org
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
